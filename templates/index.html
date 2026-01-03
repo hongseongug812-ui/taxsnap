@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaxSnap - 스마트 세금 계산기</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 25%, #0f3460 50%, #533483 75%, #e94560 100%);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes gradientShift {
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.3) !important;
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #00d2ff 0%, #3a7bd5 50%, #ff6b6b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .navbar-brand::before {
+            content: '📊 ';
+            -webkit-text-fill-color: initial;
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .section-container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .mode-selection {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .mode-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 15px 40px -10px rgba(0, 0, 0, 0.3);
+            border: 3px solid transparent;
+        }
+
+        .mode-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 25px 50px -10px rgba(0, 0, 0, 0.4);
+            border-color: #764ba2;
+        }
+
+        .mode-card .icon {
+            font-size: 4rem;
+            display: block;
+            margin-bottom: 1rem;
+        }
+
+        .mode-card h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 0.5rem;
+        }
+
+        .mode-card p {
+            font-size: 0.85rem;
+            color: #666;
+            margin: 0;
+        }
+
+        .mode-card.calculator {
+            background: linear-gradient(135deg, #fff 0%, #e8f4ff 100%);
+        }
+
+        .mode-card.scanner {
+            background: linear-gradient(135deg, #fff 0%, #f0e6ff 100%);
+        }
+
+        .main-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 1.5rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .card-header.receipt-mode {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-3px);
+        }
+
+        .card-header-content h2 {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .card-header-content p {
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.9rem;
+            margin: 0.25rem 0 0 0;
+        }
+
+        .card-body {
+            padding: 2rem;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #1a1a2e;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+        }
+
+        .input-group-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 0.875rem 1.25rem;
+        }
+
+        .form-control {
+            border: 2px solid #e8e8e8;
+            border-left: none;
+            padding: 0.875rem 1rem;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .form-control:focus {
+            border-color: #764ba2;
+            box-shadow: 0 0 0 4px rgba(118, 75, 162, 0.15);
+            outline: none;
+        }
+
+        .upload-box {
+            border: 3px dashed #d0d0d0;
+            border-radius: 16px;
+            padding: 3rem 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #fafafa 0%, #f5f5f5 100%);
+        }
+
+        .upload-box:hover {
+            border-color: #10b981;
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            transform: scale(1.02);
+        }
+
+        .upload-box.has-file {
+            border-color: #10b981;
+            border-style: solid;
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+        }
+
+        .upload-box .icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .upload-box .text {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        .upload-box .file-name {
+            color: #10b981;
+            font-weight: 600;
+            margin-top: 0.75rem;
+            display: none;
+        }
+
+        .upload-box .file-name.show {
+            display: block;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1.1rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 14px;
+            margin-top: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            background-size: 200% 200%;
+            color: white;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 10px 30px -10px rgba(118, 75, 162, 0.5);
+        }
+
+        .submit-btn.receipt-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #34d399 100%);
+            box-shadow: 0 10px 30px -10px rgba(16, 185, 129, 0.5);
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            background-position: 100% 0;
+            transform: translateY(-3px);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        .submit-btn .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .result-section {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        /* 영수증 결과 카드 */
+        .receipt-result-card {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 2px solid #10b981;
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .receipt-result-card .success-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .receipt-result-card h4 {
+            color: #059669;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .receipt-info-list {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        .receipt-info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e8e8e8;
+        }
+
+        .receipt-info-item:last-child {
+            border-bottom: none;
+        }
+
+        .receipt-info-item .label {
+            color: #666;
+        }
+
+        .receipt-info-item .value {
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+
+        /* 세금 결과 카드 */
+        .receipt-card {
+            background: linear-gradient(180deg, #fffef5 0%, #fff 100%);
+            border: 2px solid #e8e0d0;
+            border-radius: 4px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .receipt-header {
+            text-align: center;
+            padding-bottom: 1rem;
+            border-bottom: 2px dashed #d0d0d0;
+            margin-bottom: 1rem;
+        }
+
+        .receipt-header h5 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 0.25rem;
+        }
+
+        .receipt-header .date {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .receipt-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            font-size: 0.95rem;
+        }
+
+        .receipt-row .label {
+            color: #666;
+        }
+
+        .receipt-row .value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .receipt-divider {
+            border-top: 1px dashed #d0d0d0;
+            margin: 0.75rem 0;
+        }
+
+        .receipt-total {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 0 0.5rem;
+            border-top: 2px solid #333;
+            margin-top: 0.5rem;
+        }
+
+        .receipt-total .label {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .receipt-total .value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .receipt-footer {
+            text-align: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px dashed #d0d0d0;
+            font-size: 0.8rem;
+            color: #999;
+        }
+
+        .download-btn {
+            display: block;
+            width: 100%;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px -8px rgba(16, 185, 129, 0.5);
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .download-btn:hover {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        .error-box {
+            display: none;
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border: 1px solid #f87171;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+            color: #b91c1c;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        .error-box.show {
+            display: block;
+        }
+
+        @media (max-width: 576px) {
+            .mode-selection {
+                grid-template-columns: 1fr;
+            }
+
+            .mode-card {
+                padding: 2rem 1rem;
+            }
+
+            .mode-card .icon {
+                font-size: 3rem;
+            }
+
+            .card-body {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <a class="navbar-brand" href="/">TaxSnap</a>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="section-container">
+            <!-- 섹션 1: 모드 선택 -->
+            <div class="section active" id="modeSection">
+                <div class="mode-selection">
+                    <div class="mode-card calculator" onclick="showSection('manualSection')">
+                        <span class="icon">💰</span>
+                        <h3>간편 계산기</h3>
+                        <p>매출과 비용을 직접 입력</p>
+                    </div>
+                    <div class="mode-card scanner" onclick="showSection('scanSection')">
+                        <span class="icon">🧾</span>
+                        <h3>영수증 스캔</h3>
+                        <p>영수증 사진을 엑셀로 변환</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 섹션 2: 수동 입력 폼 (간편 계산기) -->
+            <div class="section" id="manualSection">
+                <div class="main-card">
+                    <div class="card-header">
+                        <button class="back-btn" onclick="showSection('modeSection')">⬅</button>
+                        <div class="card-header-content">
+                            <h2>💰 간편 계산기</h2>
+                            <p>매출과 비용을 직접 입력하세요</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <form id="manualForm">
+                            <div class="mb-4">
+                                <label class="form-label">📈 총 매출 (원)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₩</span>
+                                    <input type="number" class="form-control" name="revenue" placeholder="50,000,000"
+                                        min="0" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">📉 총 지출 (원)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₩</span>
+                                    <input type="number" class="form-control" name="manual_expense"
+                                        placeholder="20,000,000" min="0" required>
+                                </div>
+                            </div>
+                            <div class="error-box" id="manualError"></div>
+                            <button type="submit" class="submit-btn" id="manualSubmitBtn">🧮 세금 계산하기</button>
+                        </form>
+                        <div class="result-section" id="manualResult" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 섹션 3: 영수증 스캔 폼 (매출 입력 없음) -->
+            <div class="section" id="scanSection">
+                <div class="main-card">
+                    <div class="card-header receipt-mode">
+                        <button class="back-btn" onclick="showSection('modeSection')">⬅</button>
+                        <div class="card-header-content">
+                            <h2>🧾 영수증 스캔</h2>
+                            <p>영수증 사진을 엑셀로 변환합니다</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <form id="scanForm" enctype="multipart/form-data">
+                            <div class="mb-3">
+                                <label class="form-label">📷 영수증 사진 업로드</label>
+                                <div class="upload-box" id="uploadBox">
+                                    <span class="icon">📤</span>
+                                    <div class="text" id="uploadText">클릭하거나 드래그하세요</div>
+                                    <div class="file-name" id="fileName"></div>
+                                </div>
+                                <input type="file" class="file-input" id="receipt" name="receipt" accept="image/*"
+                                    required>
+                            </div>
+                            <div class="error-box" id="scanError"></div>
+                            <button type="submit" class="submit-btn receipt-btn" id="scanSubmitBtn">📄 영수증 엑셀
+                                변환하기</button>
+                        </form>
+                        <div class="result-section" id="scanResult" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        // 업로드 박스
+        const uploadBox = document.getElementById('uploadBox');
+        const fileInput = document.getElementById('receipt');
+        const fileName = document.getElementById('fileName');
+        const uploadText = document.getElementById('uploadText');
+
+        uploadBox.addEventListener('click', () => fileInput.click());
+        uploadBox.addEventListener('dragover', e => { e.preventDefault(); uploadBox.style.borderColor = '#10b981'; });
+        uploadBox.addEventListener('dragleave', () => { if (!uploadBox.classList.contains('has-file')) uploadBox.style.borderColor = '#d0d0d0'; });
+        uploadBox.addEventListener('drop', e => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', e => {
+            if (e.target.files.length) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            fileName.textContent = '✅ ' + file.name;
+            fileName.classList.add('show');
+            uploadBox.classList.add('has-file');
+            uploadText.textContent = '파일 선택됨';
+        }
+
+        // 수동 입력 폼 제출
+        document.getElementById('manualForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            await submitForm('manual');
+        });
+
+        // 스캔 폼 제출
+        document.getElementById('scanForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            await submitForm('scan');
+        });
+
+        async function submitForm(mode) {
+            const form = mode === 'manual' ? document.getElementById('manualForm') : document.getElementById('scanForm');
+            const btn = mode === 'manual' ? document.getElementById('manualSubmitBtn') : document.getElementById('scanSubmitBtn');
+            const errorBox = mode === 'manual' ? document.getElementById('manualError') : document.getElementById('scanError');
+            const resultSection = mode === 'manual' ? document.getElementById('manualResult') : document.getElementById('scanResult');
+            const btnText = mode === 'manual' ? '🧮 세금 계산하기' : '📄 영수증 엑셀 변환하기';
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> 분석 중...';
+            errorBox.classList.remove('show');
+            resultSection.style.display = 'none';
+
+            try {
+                const formData = new FormData(form);
+                const res = await fetch('/calculate', { method: 'POST', body: formData });
+                const result = await res.json();
+
+                if (result.success) {
+                    if (result.mode === 'receipt_only') {
+                        showReceiptResult(resultSection, result.data, result.ocr, result.download_url);
+                    } else {
+                        showTaxResult(resultSection, result.data, result.ocr, result.download_url);
+                    }
+                } else {
+                    errorBox.textContent = '❌ ' + (result.error || '오류 발생');
+                    errorBox.classList.add('show');
+                }
+            } catch (err) {
+                errorBox.textContent = '❌ 서버 연결 실패';
+                errorBox.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = btnText;
+            }
+        }
+
+        // 영수증 모드 결과 표시
+        function showReceiptResult(container, data, ocr, downloadUrl) {
+            container.style.display = 'block';
+            container.innerHTML = `
+                <div class="receipt-result-card">
+                    <div class="success-icon">📄</div>
+                    <h4>영수증 변환 완료!</h4>
+                    <div class="receipt-info-list">
+                        <div class="receipt-info-item">
+                            <span class="label">📅 날짜</span>
+                            <span class="value">${ocr ? ocr.date : '-'}</span>
+                        </div>
+                        <div class="receipt-info-item">
+                            <span class="label">🏪 상호명</span>
+                            <span class="value">${ocr ? ocr.vendor : '-'}</span>
+                        </div>
+                        <div class="receipt-info-item">
+                            <span class="label">💰 금액</span>
+                            <span class="value">${data.expense_formatted}</span>
+                        </div>
+                    </div>
+                    ${downloadUrl ? `<a href="${downloadUrl}" class="download-btn">📥 엑셀 다운로드</a>` : ''}
+                    ${ocr && ocr.is_mock ? '<p style="color: #f59e0b; font-size: 0.85rem; margin-top: 1rem;">⚠️ 테스트 데이터입니다 (Google Cloud API 키 필요)</p>' : ''}
+                </div>
+            `;
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // 세금 계산 모드 결과 표시
+        function showTaxResult(container, data, ocr, downloadUrl) {
+            container.style.display = 'block';
+            container.innerHTML = `
+                <div class="receipt-card">
+                    <div class="receipt-header">
+                        <h5>📋 세금 계산서</h5>
+                        <div class="date">${new Date().toLocaleDateString('ko-KR')}</div>
+                    </div>
+                    <div class="receipt-row">
+                        <span class="label">📈 총 매출</span>
+                        <span class="value">${data.revenue_formatted}</span>
+                    </div>
+                    <div class="receipt-row">
+                        <span class="label">📉 총 지출</span>
+                        <span class="value">${data.expense_formatted}</span>
+                    </div>
+                    <div class="receipt-row">
+                        <span class="label">💵 순이익</span>
+                        <span class="value">${data.net_profit_formatted}</span>
+                    </div>
+                    <div class="receipt-divider"></div>
+                    <div class="receipt-row">
+                        <span class="label">🧾 부가가치세</span>
+                        <span class="value" style="color: #f59e0b;">${data.vat_formatted}</span>
+                    </div>
+                    <div class="receipt-row">
+                        <span class="label">📋 종합소득세</span>
+                        <span class="value" style="color: #10b981;">${data.income_tax_formatted}</span>
+                    </div>
+                    <div class="receipt-total">
+                        <span class="label">💰 총 예상 세금</span>
+                        <span class="value">${data.total_tax_formatted}</span>
+                    </div>
+                    <div class="receipt-footer">※ 본 계산은 추정치입니다</div>
+                </div>
+                ${downloadUrl ? `<a href="${downloadUrl}" class="download-btn">📥 엑셀 리포트 다운로드</a>` : ''}
+            `;
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+
+</html>
